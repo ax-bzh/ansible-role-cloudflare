@@ -1,0 +1,36 @@
+---
+# meta/main.yml - Ansible Galaxy metadata
+
+galaxy_info:
+  role_name: cloudflare
+  author: ax-bzh
+  description: >-
+    Manage Cloudflare DNS A records via API. Create, update, or delete
+    DNS records with validation and proxy support.
+
+  license: MIT
+
+  min_ansible_version: "2.14"
+
+  platforms:
+    - name: Debian
+      versions:
+        - bullseye
+        - bookworm
+        - trixie
+    - name: Ubuntu
+      versions:
+        - jammy
+        - noble
+
+  galaxy_tags:
+    - cloudflare
+    - dns
+    - networking
+    - cloud
+    - api
+    - infrastructure
+    - homelab
+
+collections:
+  - community.general

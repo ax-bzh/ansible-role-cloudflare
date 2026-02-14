@@ -1,0 +1,80 @@
+---
+- name: Assertions
+  block:
+    - name: Assert cloudflare_token format
+      ansible.builtin.assert:
+        that:
+          - cloudflare_token is defined
+          - cloudflare_token | length > 0
+        quiet: true
+
+    - name: Assert cloudflare_account_email format
+      ansible.builtin.assert:
+        that:
+          - cloudflare_account_email is defined
+          - cloudflare_account_email is match ('^(?!\.)(?!.*\.\.)(?:[a-z0-9_''+\-\.]*)[a-z0-9_''+\-]@(?:[a-z0-9][a-z0-9\-]*\.)+[a-z]{2,}$')
+        quiet: true
+
+    - name: Assert cloudflare_domain format
+      ansible.builtin.assert:
+        that:
+          - cloudflare_domain is defined
+          - cloudflare_domain is match ("^(?:[a-z0-9][a-z0-9\-]*\.)+[a-z]{2,}$")
+        quiet: true
+
+    - name: Assert records format
+      ansible.builtin.assert:
+        that:
+          - records is defined
+          - records is not mapping
+          - records is iterable
+          - records is not string
+          - records | length > 0
+        quiet: true
+
+    - name: Assert records.name format
+      ansible.builtin.assert:
+        that:
+          - item.name is match ("(?=^.{4,63}$)(^((?!-)[a-zA-Z0-9-]{1,63}(?<!-)\.)+[a-zA-Z]{2,63}$)")
+        quiet: true
+      loop: "{{ records }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Assert records.target_ipv4 format (routable IPv4 address)
+      ansible.builtin.assert:
+        that:
+          # target_ipv4 is a IPv4 address
+          - item.target_ipv4 is match ("^(?:(?:25[0-5]|2[0-4]\d|1?\d{1,2})(?:\.(?!$)|$)){4}$")
+        quiet: true
+      loop: "{{ records }}"
+      loop_control:
+        label: "{{ item.target_ipv4 }}"
+
+    - name: Assert records.ttl format
+      ansible.builtin.assert:
+        that:
+          - item.ttl >= 120
+          - item.ttl <= 2147483647
+        quiet: true
+      when: item.ttl is defined and item.ttl != 1
+      loop: "{{ records }}"
+      loop_control:
+        label: "{{ item.ttl }}"
+
+- name: Ensure A record is present/absent
+  community.general.cloudflare_dns:
+    api_token: "{{ cloudflare_token }}"
+    # account_email: "{{ cloudflare_account_email }}"
+    zone: "{{ cloudflare_domain }}"
+    type: "A"
+    record: "{{ item.name }}"
+    value: "{{ item.target_ipv4 }}"
+    state: "{{ item.state }}"
+    solo: "{{ item.solo if item.state == 'present' and item.solo is defined else true }}"
+    proxied: "{{ item.proxied if item.proxied is defined else true }}"
+    ttl: "{{ item.ttl if item.state == 'present' and item.ttl is defined else omit }}"
+    comment: "{{ item.comment if item.state == 'present' and item.comment is defined else omit }}"
+  loop: "{{ records }}"
+  loop_control:
+    label: "{{ item.name }}"
